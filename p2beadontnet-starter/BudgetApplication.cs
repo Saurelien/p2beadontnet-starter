@@ -1,4 +1,6 @@
+using Spectre.Console;
 namespace p2beadontnet_starter;
+using p2beadontnet_starter.Utils;
 
 public sealed class BudgetApplication
 {
@@ -31,13 +33,20 @@ public sealed class BudgetApplication
                     DisplayBasicStatistics(expenses);
                     break;
                 case 4:
+                    //TODO
+                    // Statistique par catégorie (lecture du csv comportant loyer, immobilier, course, abonnement, concert, essence, cinema)
                     Console.WriteLine("Statistiques complètes : à implémenter par l'étudiant.");
+                    DisplayFullStatistics(expenses);
                     break;
                 case 5:
+                    //TODO
+                    // Fonctionnalité qui prend en compte les dépenses total d'un mois et si concorde avec les 2 autres mois en faire une moyenne par rapport au salaire si la posibilitée d'un emprunt pour achat voiture
                     Console.WriteLine("Simulation voiture : à implémenter par l'étudiant.");
+                    //DisplayCarBuySimulation(expenses);
                     break;
                 case 6:
                     Console.WriteLine("Simulation prêt immobilier : à implémenter par l'étudiant.");
+                    //DisplayRealEstateLoan(expenses);
                     break;
                 case 0:
                     running = false;
@@ -58,7 +67,7 @@ public sealed class BudgetApplication
         Console.WriteLine("1. Afficher l'historique");
         Console.WriteLine("2. Ajouter une dépense");
         Console.WriteLine("3. Statistiques de base");
-        Console.WriteLine("4. Statistiques complètes (à implémenter)");
+        Console.WriteLine("4. Statistiques complètes avec resumé");
         Console.WriteLine("5. Simulation achat d'une voiture (à implémenter)");
         Console.WriteLine("6. Simulation prêt immobilier (à implémenter)");
         Console.WriteLine("0. Quitter");
@@ -119,4 +128,75 @@ public sealed class BudgetApplication
         Console.WriteLine($"Période : {expenses.Min(expense => expense.Date):dd/MM/yyyy} - {expenses.Max(expense => expense.Date):dd/MM/yyyy}");
         Console.WriteLine("Les statistiques détaillées sont à implémenter dans le cadre de l'exercice.");
     }
+    private static void DisplayFullStatistics(IReadOnlyCollection<Expense> expenses)
+    {
+        if (expenses.Count == 0)
+        {
+            AnsiConsole.MarkupLine("[bold yellow]Aucune statistique disponible : aucune dépense.[/]");
+            return;
+        }
+
+        // appel class utils contenant le total des dépenses 
+        // appel class utils contenant les mois
+        decimal total = Statistiques.CalculerTotal(expenses);
+        int nombreMois = Statistiques.CompterMois(expenses);
+        Dictionary<string, decimal> totauxParCategorie = Statistiques.CalculerTotalParCategorie(expenses);
+        
+        Table tableau = CreerTableauStatistiques();
+
+        foreach (var categorie in totauxParCategorie.Keys)
+        {
+            decimal totalCategorie = totauxParCategorie[categorie];
+            decimal moyenne = Statistiques.CalculerMoyenneMensuelle(totalCategorie, nombreMois);
+
+            tableau.AddRow(
+                $"[bold cyan]{Markup.Escape(categorie)}[/]",
+                $"[bold green]{totalCategorie:0.00} €[/]",
+                $"[bold teal]{moyenne:0.00} €[/]");
+        }
+        
+        decimal moyenneGlobale = Statistiques.CalculerMoyenneMensuelle(total, nombreMois);
+
+        tableau.AddRow(
+            "[bold cyan]Total[/]",
+            $"[bold green]{total:0.00} €[/]",
+            $"[bold teal]{moyenneGlobale:0.00} €[/]");
+        
+        AnsiConsole.Write(new Panel(CreerTableauResume(total, nombreMois, moyenneGlobale))
+            .Header("[bold yellow] Résumé [/]", Justify.Center)
+            .Border(BoxBorder.Double));
+
+        AnsiConsole.Write(new Panel(tableau)
+            .Header("[bold yellow] Statistiques par catégorie [/]", Justify.Center)
+            .Border(BoxBorder.Double));
+    }
+    
+    private static Table CreerTableauStatistiques()
+    {
+        var tableau = new Table()
+            .Border(TableBorder.Rounded);
+
+        tableau.AddColumn("[bold blue]Catégorie[/]");
+        tableau.AddColumn("[bold blue]Total dépensé[/]");
+        tableau.AddColumn("[bold blue]Moyenne dépensée / mois[/]");
+
+        return tableau;
+    }
+    private static Table CreerTableauResume(decimal total, int nombreMois, decimal moyenneGlobale)
+    {
+        var tableau = new Table()
+            .Border(TableBorder.Rounded);
+
+        tableau.AddColumn("[bold blue]Indicateur[/]");
+        tableau.AddColumn("[bold blue]Valeur[/]");
+        
+        tableau.AddRow("[bold cyan]Nombre de mois couverts[/]", $"[bold green]{nombreMois}[/]");
+        tableau.AddRow("[bold cyan]Total des dépenses[/]", $"[bold green]{total:0.00} €[/]");
+        tableau.AddRow("[bold cyan]Moyenne mensuelle globale[/]", $"[bold green]{moyenneGlobale:0.00} €[/]");
+
+        return tableau;
+    }
 }
+
+
+
