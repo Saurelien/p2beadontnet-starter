@@ -16,17 +16,6 @@ public static class Simulation
 
         return (int)Math.Ceiling(prix / epargneMensuelle);
     }
-
-    public static decimal CalculeMensualite(decimal epargneMensuelle, decimal depenseLogement, decimal revenu)
-    {
-        decimal mensualite = epargneMensuelle - depenseLogement;
-        decimal plafondEndettement = revenu * 0.35m;
-        if (mensualite > plafondEndettement)
-        {
-            mensualite = plafondEndettement;
-        }
-        return mensualite;
-    }
     // formule du readme du projet
     //3. Simulation de prêt immobilier
     //Lorsque l'utilisateur choisit Simulation prêt immobilier, demandez son revenu net mensuel, le taux annuel en pourcentage et la durée du prêt en années.
@@ -45,15 +34,37 @@ public static class Simulation
     //si r = 0 : capital = mensualité retenue * n ;
     // : capital = mensualité retenue * (1 - (1 + r)^(-n)) / r.
     //Affichez le montant empruntable. Vous pouvez également afficher le total payé et le coût du crédit si ces valeurs sont calculées.
+    public static decimal CalculeMensualite(decimal epargneMensuelle, decimal depenseLogement, decimal revenu)
+    {
+        decimal mensualite = epargneMensuelle + depenseLogement;
+        decimal plafondEndettement = revenu * 0.35m;
+        if (mensualite > plafondEndettement)
+        {
+            mensualite = plafondEndettement;
+        }
+        return mensualite;
+    }
     public static decimal CalculeCapitalEmpruntable(decimal mensualite, decimal tauxAnnuel, int dureeEnAnnee)
     {
         int n = dureeEnAnnee * 12;
         decimal r = tauxAnnuel / 100 / 12;
+
         if (r == 0)
         {
             return mensualite * n;
         }
-        decimal facteur = (decimal)Math.Pow((double)(1 + r), -n);
+
+        // (1 + r)^n : on multiplie (1 + r) par lui-même n fois
+        decimal puissance = 1;
+        for (int i = 0; i < n; i++)
+        {
+            puissance = puissance * (1 + r);
+        }
+
+        // (1 + r)^(-n) = 1 / (1 + r)^n
+        decimal facteur = 1 / puissance;
+
+        // capital = mensualité retenue × (1 - (1 + r)^(-n)) / r
         decimal capital = mensualite * (1 - facteur) / r;
 
         return capital;
